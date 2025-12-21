@@ -35,7 +35,7 @@ document.addEventListener("DOMContentLoaded", () => {
                   ${details.participants.map(email => `
                     <li>
                       <span class="participant-email">${email}</span>
-                      <button class="delete-btn" data-email="${email}" data-activity="${name}" title="Remove participant">🗑️</button>
+                      <button class="delete-btn" data-email="${email}" data-activity="${name}" title="Remove participant" aria-label="Remove ${email} from ${name}">🗑️</button>
                     </li>
                   `).join('')}
                  </ul>`
