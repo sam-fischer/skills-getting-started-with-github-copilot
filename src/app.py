@@ -89,8 +89,8 @@ def validate_email(email: str):
     Raises:
         HTTPException: If email is invalid or doesn't match required domain
     """
-    # Check for basic email format
-    email_pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
+    # Check for basic email format (more restrictive to prevent invalid domains)
+    email_pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)*\.[a-zA-Z]{2,}$'
     if not re.match(email_pattern, email):
         raise HTTPException(status_code=400, detail="Invalid email format")
     
@@ -100,7 +100,7 @@ def validate_email(email: str):
     
     # Check for potentially malicious content (basic sanitization)
     # Prevent emails with special characters that could be used for injection
-    if any(char in email for char in ['<', '>', '"', "'", ';', '\\', '/', '(', ')']):
+    if any(char in email for char in ['<', '>', '"', "'", ';', '\\']):
         raise HTTPException(status_code=400, detail="Email contains invalid characters")
 
 
