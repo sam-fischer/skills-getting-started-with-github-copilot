@@ -116,6 +116,29 @@ class TestSignup:
         new_count = len(response.json()["Drama Club"]["participants"])
         assert new_count == initial_count + 1
 
+    def test_signup_at_max_capacity(self, client):
+        """Test signup when activity has reached maximum capacity"""
+        # Basketball Club has max_participants of 15, currently has 1 participant
+        # Fill up the activity to max capacity
+        for i in range(2, 16):  # Add 14 more students to reach 15 total
+            response = client.post(
+                f"/activities/Basketball%20Club/signup?email=student{i}@mergington.edu"
+            )
+            assert response.status_code == 200
+        
+        # Verify activity is at capacity
+        response = client.get("/activities")
+        data = response.json()
+        assert len(data["Basketball Club"]["participants"]) == 15
+        
+        # Attempt to sign up one more student
+        response = client.post(
+            "/activities/Basketball%20Club/signup?email=toolate@mergington.edu"
+        )
+        assert response.status_code == 400
+        data = response.json()
+        assert "full" in data["detail"].lower()
+
 
 class TestUnregister:
     """Tests for POST /activities/{activity_name}/unregister endpoint"""
