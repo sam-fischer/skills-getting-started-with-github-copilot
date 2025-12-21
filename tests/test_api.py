@@ -2,6 +2,7 @@
 Tests for the High School Management System API
 """
 
+import copy
 import pytest
 from fastapi.testclient import TestClient
 from src.app import app, activities
@@ -15,7 +16,11 @@ def client():
 
 @pytest.fixture(autouse=True)
 def reset_activities():
-    """Reset activities data before each test"""
+    """Reset activities data before each test and restore after"""
+    # Save the original state
+    original_activities = copy.deepcopy(activities)
+    
+    # Setup: Reset to test state
     activities.clear()
     activities.update({
         "Soccer Team": {
@@ -37,6 +42,13 @@ def reset_activities():
             "participants": []
         }
     })
+    
+    # Yield control to the test
+    yield
+    
+    # Teardown: Restore original state
+    activities.clear()
+    activities.update(original_activities)
 
 
 class TestGetActivities:
