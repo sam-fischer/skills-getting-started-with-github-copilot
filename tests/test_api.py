@@ -214,3 +214,66 @@ class TestRootEndpoint:
         response = client.get("/", follow_redirects=False)
         assert response.status_code == 307 or response.status_code == 302
         assert "/static/index.html" in response.headers["location"]
+
+
+class TestEmailValidation:
+    """Tests for email validation"""
+
+    def test_signup_with_invalid_email_format(self, client):
+        """Test signup with invalid email format"""
+        response = client.post(
+            "/activities/Drama%20Club/signup?email=invalidemail"
+        )
+        assert response.status_code == 400
+        data = response.json()
+        assert "invalid email format" in data["detail"].lower()
+
+    def test_signup_with_wrong_domain(self, client):
+        """Test signup with wrong domain"""
+        response = client.post(
+            "/activities/Drama%20Club/signup?email=student@example.com"
+        )
+        assert response.status_code == 400
+        data = response.json()
+        assert "mergington.edu" in data["detail"].lower()
+
+    def test_signup_with_malicious_characters(self, client):
+        """Test signup with potentially malicious characters"""
+        malicious_emails = [
+            "student<script>@mergington.edu",
+            "student;drop@mergington.edu",
+            "student'@mergington.edu",
+            "student\"@mergington.edu",
+        ]
+        for email in malicious_emails:
+            response = client.post(
+                f"/activities/Drama%20Club/signup?email={email}"
+            )
+            assert response.status_code == 400
+            data = response.json()
+            assert "invalid" in data["detail"].lower()
+
+    def test_unregister_with_invalid_email_format(self, client):
+        """Test unregister with invalid email format"""
+        response = client.post(
+            "/activities/Soccer%20Team/unregister?email=invalidemail"
+        )
+        assert response.status_code == 400
+        data = response.json()
+        assert "invalid email format" in data["detail"].lower()
+
+    def test_unregister_with_wrong_domain(self, client):
+        """Test unregister with wrong domain"""
+        response = client.post(
+            "/activities/Soccer%20Team/unregister?email=student@example.com"
+        )
+        assert response.status_code == 400
+        data = response.json()
+        assert "mergington.edu" in data["detail"].lower()
+
+    def test_valid_mergington_email_accepted(self, client):
+        """Test that valid mergington.edu emails are accepted"""
+        response = client.post(
+            "/activities/Drama%20Club/signup?email=validstudent@mergington.edu"
+        )
+        assert response.status_code == 200

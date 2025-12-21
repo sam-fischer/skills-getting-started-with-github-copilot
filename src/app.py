@@ -10,6 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import RedirectResponse
 import os
 from pathlib import Path
+import re
 
 app = FastAPI(title="Mergington High School API",
               description="API for viewing and signing up for extracurricular activities")
@@ -78,6 +79,31 @@ activities = {
 }
 
 
+def validate_email(email: str):
+    """
+    Validate email format and domain.
+    
+    Args:
+        email: The email address to validate
+        
+    Raises:
+        HTTPException: If email is invalid or doesn't match required domain
+    """
+    # Check for basic email format (more restrictive to prevent invalid domains)
+    email_pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)*\.[a-zA-Z]{2,}$'
+    if not re.match(email_pattern, email):
+        raise HTTPException(status_code=400, detail="Invalid email format")
+    
+    # Check for required domain
+    if not email.endswith("@mergington.edu"):
+        raise HTTPException(status_code=400, detail="Email must be from @mergington.edu domain")
+    
+    # Check for potentially malicious content (basic sanitization)
+    # Prevent emails with special characters that could be used for injection
+    if any(char in email for char in ['<', '>', '"', "'", ';', '\\']):
+        raise HTTPException(status_code=400, detail="Email contains invalid characters")
+
+
 @app.get("/")
 def root():
     return RedirectResponse(url="/static/index.html")
@@ -91,6 +117,9 @@ def get_activities():
 @app.post("/activities/{activity_name}/signup")
 def signup_for_activity(activity_name: str, email: str):
     """Sign up a student for an activity"""
+    # Validate email format and domain
+    validate_email(email)
+    
     # Validate activity exists
     if activity_name not in activities:
         raise HTTPException(status_code=404, detail="Activity not found")
@@ -114,6 +143,9 @@ def signup_for_activity(activity_name: str, email: str):
 @app.post("/activities/{activity_name}/unregister")
 def unregister_from_activity(activity_name: str, email: str):
     """Unregister a student from an activity"""
+    # Validate email format and domain
+    validate_email(email)
+    
     # Validate activity exists
     if activity_name not in activities:
         raise HTTPException(status_code=404, detail="Activity not found")
